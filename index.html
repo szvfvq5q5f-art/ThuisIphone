@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060b17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Thuis</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Thuis">
+<style>
+:root{--bg:#060b17;--panel:#0d1627;--p2:#121e35;--line:#1c2a47;--ink:#e8eefc;--mute:#7886a4;--acc:#2f8cff;--cy:#22d3ee;--gr:#34d399;--am:#fbbf24;--bad:#f87171;--warm:#ffb547;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(600px 320px at 90% -8%,#10285a66,transparent),var(--bg);min-height:100vh;overscroll-behavior-y:none}
+button{font:inherit;color:inherit}
+.wrap{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 92px)}
+header{display:flex;justify-content:space-between;align-items:flex-end;margin:4px 2px 12px}
+h1{font-size:26px;margin:0;letter-spacing:-.4px}
+.sub{color:var(--mute);font-size:13px}
+.live{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--mute)}.live.ok i{background:var(--gr);box-shadow:0 0 8px var(--gr)}
+#msg{padding:12px 14px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);margin-bottom:12px;font-size:14px}
+.pane{display:none}.pane.on{display:block}
+.h2{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin:18px 4px 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+/* climate bar */
+.clim{background:linear-gradient(160deg,#122a52,#0d1627 70%);border:1px solid #23427a;border-radius:20px;padding:14px;margin-bottom:12px}
+.ctop{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1.45fr);gap:12px;align-items:stretch}
+.ctop .div{background:#23427a}
+.lab{font-size:12px;color:#9fb3da}
+.deg{font-size:34px;font-weight:700;letter-spacing:-1px;line-height:1.1}
+.deg small{font-size:15px;color:var(--mute);font-weight:500;margin-left:3px}
+.cmeta{font-size:12px;color:var(--mute);margin-top:2px}
+.tset{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
+.tset .deg{text-align:center;flex:1}
+.tset .step{width:40px;height:40px;flex:none}
+.state{font-size:12.5px;margin-top:4px;color:var(--mute)}
+.state.burn{color:#ff9b45;font-weight:600}
+.presets{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+.presets::-webkit-scrollbar{display:none}
+.presets button{flex:1 0 auto;min-height:36px;border-radius:99px;border:1px solid #23427a;background:#0d1a33;font-size:13px;font-weight:600;padding:0 12px;cursor:pointer}
+.presets button.on{background:#ff9b45;border-color:#ff9b45;color:#1a1003}
+/* glance */
+.glance{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gl{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;min-height:78px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.gl .e{font-size:17px}.gl b{font-size:18px;display:block;line-height:1.1;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl span{color:var(--mute);font-size:11.5px}
+.gl.warn{border-color:#6b4a12;background:linear-gradient(160deg,#2b2210,#151a26)}
+/* scenes */
+.scenes{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
+.scenes::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--p2);border-radius:99px;padding:10px 14px;min-height:44px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip:active,.gl:active,.room:active{transform:scale(.97)}
+/* rooms */
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.room{position:relative;border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:12px;min-height:86px;text-align:left;cursor:pointer;transition:transform .1s}
+.room.lit{border-color:#7a5a20;background:linear-gradient(160deg,#3a2a10,#18192a)}
+.room .bulb{width:44px;height:44px;margin:-6px 0 0 -6px;border:0;border-radius:50%;background:#1a2742;font-size:20px;cursor:pointer;display:grid;place-items:center}
+.room .bulb span{opacity:.45}.room.lit .bulb{background:#ffb54733}.room.lit .bulb span{opacity:1;filter:drop-shadow(0 0 6px #ffb547aa)}
+.room .chev{position:absolute;top:12px;right:12px;color:var(--mute);font-size:18px}
+.room b{margin-top:4px!important}
+.rdim{display:flex;align-items:center;gap:12px;background:var(--p2);border:1px solid var(--line);border-radius:16px;padding:6px 14px;margin:6px 0 10px}
+.rdim span{font-size:13px;color:var(--mute);flex:none;min-width:84px}
+.dimrow.off input{opacity:.45}
+.room b{display:block;font-size:15px;margin-top:6px}.room small{color:var(--mute);font-size:12px}
+.room.lit small{color:#e6c98f}
+.more{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;border-radius:12px}
+.flr{grid-column:1/-1;font-size:12px;color:var(--mute);margin:4px 4px 0}
+/* rows */
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);min-height:52px}
+.row:first-child{border-top:0;padding-top:2px}
+.row .n{flex:1;min-width:0}.row .n b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{color:var(--mute);font-size:12.5px}
+.ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--p2);flex:none;font-size:16px}
+.sw{width:51px;height:31px;border-radius:99px;border:0;background:#26354f;position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 2px 4px #0006}
+.sw.on{background:var(--gr)}.sw.on::after{left:22px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:linear-gradient(90deg,var(--c,var(--warm)) var(--v,50%),#26354f var(--v,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0008}
+.dimrow{padding:0 0 8px 46px;margin-top:-6px}
+.step{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--p2);font-size:20px;cursor:pointer}
+/* energy */
+.hero{text-align:center;padding:18px 14px}
+.hero .big{font-size:52px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+.hero .big span{font-size:20px;color:var(--mute);font-weight:500;margin-left:4px}
+.spark{width:100%;height:70px;display:block;margin-top:12px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.trio div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.trio b{display:block;font-size:17px}.trio span{color:var(--mute);font-size:11.5px}
+.bar{height:6px;border-radius:9px;background:#1a2742;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--cy);border-radius:9px}
+/* media */
+.np{display:flex;gap:12px;align-items:center}
+.art{width:64px;height:64px;border-radius:12px;background:#16305f center/cover;flex:none;display:grid;place-items:center;font-size:26px}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--p2);cursor:pointer;font-size:16px;flex:none}
+.play.on{background:var(--acc);color:#fff}
+.mut{color:var(--mute);font-size:13px}
+/* tabbar */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0a1222ee;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 0;min-height:50px;cursor:pointer}
+nav button i{font-style:normal;font-size:21px;filter:grayscale(1);opacity:.7}
+nav button.on{color:var(--ink)}nav button.on i{filter:none;opacity:1}
+/* setup */
+.gear{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:17px;cursor:pointer;margin-left:8px}
+.hr{display:flex;align-items:center}
+.setup{position:fixed;inset:0;z-index:50;background:#060b17f2;display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 40px) 16px 24px;overflow:auto}
+.setup.on{display:flex}
+.sbox{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px}
+.sbox h2{margin:0 0 6px;font-size:22px}.sbox p{color:var(--mute);font-size:14px;margin:0 0 14px}
+.sbox label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+.sbox input{width:100%;font:16px -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.sbox input:focus{outline:2px solid var(--acc);border-color:transparent}
+.sbtn{display:flex;gap:8px;margin-top:16px}.sbtn .chip{flex:1}
+#cMsg{min-height:20px;margin-top:10px;font-size:13.5px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:#0009;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-width:480px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;
+ padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);max-height:82vh;overflow:auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:9px;background:#2a3a5c;margin:2px auto 10px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sh h3{margin:0;font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header><div><div class="sub" id="date"></div><h1 id="hi">Thuis</h1></div><div class="hr"><div class="live" id="live"><i></i><span>verbinden…</span></div><button class="gear" id="gear" aria-label="Instellingen">⚙︎</button></div></header>
+ <div id="msg">Verbinden met je Homey…</div>
+ <div class="clim" id="clim"><div class="ctop"><div><div class="lab">Buiten</div><div class="deg" id="wT">–</div><div class="cmeta" id="wM">weer laden…</div></div><div class="div"></div>
+  <div><div class="lab" id="tL">Binnen</div><div class="tset"><button class="step" id="tMin" aria-label="Thermostaat lager">−</button><div class="deg" id="tT">–</div><button class="step" id="tPlus" aria-label="Thermostaat hoger">+</button></div><div class="state" id="tS"></div></div></div>
+  <div class="presets" id="presets"></div></div>
+
+ <section class="pane on" id="p-home">
+  <div class="glance" id="glance"></div>
+  <div class="h2">Snel</div>
+  <div class="scenes" id="scenes"></div>
+  <div class="h2">Kamers</div>
+  <div class="rooms" id="rooms"></div>
+  <div class="h2">Huishouden</div>
+  <div class="card" id="house"></div>
+  <div class="h2">Beveiliging</div>
+  <div class="card" id="sec"></div>
+ </section>
+
+ <section class="pane" id="p-light"><div id="lights"></div></section>
+
+ <section class="pane" id="p-energy">
+  <div class="card hero" id="ehero"></div>
+  <div class="trio" id="etrio"></div>
+  <div class="h2">Grootverbruikers nu</div>
+  <div class="card" id="eusers"></div>
+ </section>
+
+ <section class="pane" id="p-media">
+  <div class="card" id="nowtv"></div>
+  <div class="h2">Sonos</div>
+  <div class="card" id="sonos"></div>
+ </section>
+</div>
+
+<nav><div id="tabs">
+ <button class="on" data-t="home"><i>🏠</i>Thuis</button>
+ <button data-t="light"><i>💡</i>Licht</button>
+ <button data-t="energy"><i>⚡</i>Energie</button>
+ <button data-t="media"><i>🎵</i>Media</button>
+</div></nav>
+
+<div class="setup" id="setup"><form class="sbox" id="cForm">
+ <h2>Koppel je Homey</h2>
+ <p>Vul het adres van je Homey en een API-sleutel in. Beide worden alleen op dit apparaat bewaard, niet in de code en niet op GitHub.</p>
+ <label for="cUrl">Homey-adres</label>
+ <input id="cUrl" type="url" inputmode="url" placeholder="https://jouw-homey-id.connect.athom.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+ <label for="cKey">API-sleutel</label>
+ <input id="cKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Plak hier je sleutel">
+ <div id="cMsg" class="mut"></div>
+ <div class="sbtn"><button type="button" class="chip" id="cCancel">Annuleren</button><button type="submit" class="chip pri" id="cSave">Verbinden</button></div>
+ <p style="margin-top:16px">Sleutel maken: Homey-app of my.homey.app → Instellingen → API-sleutels. Geef hem rechten voor apparaten (bekijken en bedienen), zones en inzichten. Je Homey-ID staat onder Instellingen → Algemeen.</p>
+</form></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sh"><h3 id="shT"></h3><button class="chip" id="shAll"></button></div><div id="shB"></div></div>
+
+<script>
+(function(){
+var devs=[],loaded=false,hist=[],openRoom=null,dragging=false,lastAt=null;
+function $(i){return document.getElementById(i)}
+function h(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var NS="http://www.w3.org/2000/svg";function sv(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
+function fmt(n,d){return n==null||isNaN(n)?"–":Number(n).toLocaleString("nl-NL",{maximumFractionDigits:d||0,minimumFractionDigits:d&&d<2?d:0})}
+function zp(d){return (d.zone||"").split(" > ")}
+function room(d){var p=zp(d);return p.length>2?p[2]:"Overig"}
+function floor(d){var p=zp(d);return p.length>2?p[1]:"Overig"}
+function nm(d){return (d.name||"").replace(/&quot;/g,'"').trim()}
+function S(d,k){return d&&d.state?d.state[k]:undefined}
+function first(f){return devs.filter(f)[0]}
+
+/* clock */
+function tick(){var d=new Date(),H=d.getHours();$("hi").textContent=H<6?"Goedenacht":H<12?"Goedemorgen":H<18?"Goedemiddag":"Goedenavond";
+ $("date").textContent=d.toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"});
+ var l=$("live");if(lastAt){var s=Math.round((Date.now()-lastAt)/1000);l.className="live"+(s<60?" ok":"");l.lastChild.textContent=s<60?"live":"bijgewerkt "+Math.round(s/60)+" min geleden"}}
+tick();setInterval(tick,10000);
+
+/* tabs */
+function go(t){document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.t===t)});
+ document.querySelectorAll(".pane").forEach(function(p){p.classList.toggle("on",p.id==="p-"+t)});window.scrollTo(0,0)}
+document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){go(b.dataset.t)}});
+
+/* control */
+function err(m){$("msg").style.display="block";$("msg").textContent=m}
+var reloadT=null;
+function set(id,cap,val){var d=first(function(x){return x.id===id});if(d){d.state[cap]=val;render()}
+ api("manager/devices/device/"+encodeURIComponent(id)+"/capability/"+encodeURIComponent(cap),{method:"PUT",body:{value:val}})
+  .then(function(){clearTimeout(reloadT);reloadT=setTimeout(load,1200)})
+  .catch(function(e){err("Opdracht mislukt: "+(e&&e.message||"onbekende fout"))})}
+function setMany(list,cap,val){list.forEach(function(d){if(d.state[cap]!==val)set(d.id,cap,val)})}
+function sw(on,fn,label){var b=h("button","sw"+(on?" on":""));b.setAttribute("aria-pressed",!!on);b.setAttribute("aria-label",label||"Schakel");b.onclick=function(e){e.stopPropagation();fn()};return b}
+function slider(val,fn,label,color){var s=h("input");s.type="range";s.min=0;s.max=100;s.value=Math.round(val*100);s.setAttribute("aria-label",label);
+ if(color)s.style.setProperty("--c",color);function paint(){s.style.setProperty("--v",s.value+"%")}paint();
+ s.oninput=paint;s.onpointerdown=s.ontouchstart=function(){dragging=true};s.onchange=function(){dragging=false;fn(s.value/100)};
+ s.onpointerup=s.ontouchend=function(){setTimeout(function(){dragging=false},400)};s.onclick=function(e){e.stopPropagation()};return s}
+
+/* data helpers */
+function lights(){return devs.filter(function(d){return d.type==="light"})}
+function groups(){var g={},order=[];lights().forEach(function(d){var k=floor(d)+"|"+room(d);if(!g[k]){g[k]={f:floor(d),r:room(d),a:[]};order.push(k)}g[k].a.push(d)});
+ order.sort(function(a,b){var A=g[a],B=g[b];if(A.f!==B.f)return A.f==="Begane grond"?-1:B.f==="Begane grond"?1:A.f.localeCompare(B.f);return A.r.localeCompare(B.r)});
+ return order.map(function(k){return g[k]})}
+var MON={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11,
+ januari:0,februari:1,maart:2,mei:4,juni:5,juli:6,augustus:7,oktober:9};
+function inDays(v){if(!v)return null;if(/vandaag|today/i.test(v))return 0;if(/overmorgen/i.test(v))return 2;if(/morgen|tomorrow/i.test(v))return 1;
+ var m=String(v).match(/([A-Za-z]+)\s+(\d{1,2})/)||String(v).match(/(\d{1,2})\s+([A-Za-z]+)/);if(!m)return null;
+ var mo=MON[(isNaN(m[1])?m[1]:m[2]).toLowerCase()],da=+(isNaN(m[1])?m[2]:m[1]);if(mo==null)return null;
+ var now=new Date();now.setHours(0,0,0,0);var d=new Date(now.getFullYear(),mo,da);if(d<now)d.setFullYear(d.getFullYear()+1);return Math.round((d-now)/864e5)}
+function dayTxt(n){if(n===0)return"vandaag";if(n===1)return"morgen";if(n===2)return"overmorgen";var d=new Date();d.setDate(d.getDate()+n);
+ return d.toLocaleDateString("nl-NL",n<7?{weekday:"long"}:{weekday:"short",day:"numeric",month:"short"})}
+function trash(){var t=first(function(d){return d.state&&Object.keys(d.state).some(function(k){return k.indexOf("trash_collection_")===0})});if(!t)return[];
+ var L={gft:"GFT",papier:"Papier",pmd:"PMD",rest:"Restafval"},out=[];
+ Object.keys(t.state).forEach(function(k){if(k.indexOf("trash_collection_")!==0)return;var n=inDays(t.state[k]);if(n!=null)out.push({n:L[k.slice(17)]||k.slice(17),d:n})});
+ return out.sort(function(a,b){return a.d-b.d})}
+function lowBatt(){return devs.filter(function(d){return S(d,"measure_battery")!=null&&!("alarm_is_home" in d.state)&&d.state.measure_battery<=20})}
+
+/* render */
+function render(){if(!loaded||dragging)return;
+ var L=lights(),on=L.filter(function(d){return d.state.onoff}),p1=first(function(d){return d.type==="sensor"&&"meter_power.daily" in d.state}),
+  th=first(function(d){return d.type==="thermostat"}),tr=trash(),post=first(function(d){return S(d,"postnl_package_count")!=null}),
+  cam=first(function(d){return d.type==="camera"}),low=lowBatt(),motion=devs.filter(function(d){return d.state&&d.state.alarm_motion}),
+  open=devs.filter(function(d){return d.type==="sensor"&&d.state&&d.state.alarm_contact});
+ var secOk=!(cam&&S(cam,"NTFY_MOTION_DETECTION"))&&!open.length&&!low.length;
+
+ /* glance */
+ var G=$("glance");G.textContent="";
+ function gl(e,v,l,t,warn){var b=h("button","gl"+(warn?" warn":""));b.appendChild(h("div","e",e));var d=h("div");d.appendChild(h("b",null,v));d.appendChild(h("span",null,l));b.appendChild(d);b.onclick=t;G.appendChild(b)}
+ gl("💡",on.length+" aan","van "+L.length+" lampen",function(){go("light")});
+ gl("⚡",p1?fmt(S(p1,"measure_power"))+" W":"–",p1?fmt(S(p1,"meter_power.daily"),1)+" kWh vandaag":"verbruik",function(){go("energy")});
+ var playing=devs.filter(function(d){return (d.type==="speaker"&&S(d,"volume_set")!=null&&d.state.speaker_playing)||(d.type==="settopbox"&&d.state.onoff)});
+ gl("🎵",playing.length?playing.length+" speelt":"Stil",playing.length?playing.map(function(d){return d.type==="settopbox"?"tv":nm(d)}).join(", "):"media",function(){go("media")});
+ var t0=tr[0];gl("🗑",t0?t0.n:"–",t0?dayTxt(t0.d):"afval",function(){$("house").scrollIntoView({behavior:"smooth",block:"center"})},t0&&t0.d<=1);
+ var pk=post?S(post,"postnl_package_count")||0:0;gl("📦",pk?pk+" pakket"+(pk>1?"ten":""):"Geen",post&&S(post,"postnl_mail_expected")?"+ post vandaag":"PostNL",function(){$("house").scrollIntoView({behavior:"smooth",block:"center"})},pk>0);
+ gl(secOk?"🛡️":"⚠️",secOk?"Veilig":"Let op",low.length?low.length+" batterij laag":open.length?open.length+" open":"alles dicht",function(){$("sec").scrollIntoView({behavior:"smooth",block:"center"})},!secOk);
+
+ /* scenes */
+ var SC=$("scenes");SC.textContent="";
+ function chip(t,fn,pri){var b=h("button","chip"+(pri?" pri":""),t);b.onclick=fn;SC.appendChild(b)}
+ chip("🌙 Alles uit",function(){setMany(L,"onoff",false)},true);
+ chip("⬇︎ Beneden uit",function(){setMany(L.filter(function(d){return floor(d)==="Begane grond"}),"onoff",false)});
+ chip("⬆︎ Boven uit",function(){setMany(L.filter(function(d){return floor(d)!=="Begane grond"}),"onoff",false)});
+ devs.filter(function(d){return d.type==="socket"}).forEach(function(d){chip((d.state.onoff?"● ":"○ ")+nm(d),function(){set(d.id,"onoff",!d.state.onoff)})});
+
+ /* rooms */
+ var R=$("rooms");R.textContent="";var lastF=null;
+ groups().forEach(function(g){if(g.f!==lastF){lastF=g.f;R.appendChild(h("div","flr",g.f==="Begane grond"?"Beneden":g.f==="Eerste verdieping"?"Boven":g.f))}
+  var lit=g.a.filter(function(d){return d.state.onoff}).length,b=h("div","room"+(lit?" lit":""));b.setAttribute("role","button");b.setAttribute("aria-label",g.r+": lampen tonen");
+  var bu=h("button","bulb");bu.appendChild(h("span",null,"💡"));bu.setAttribute("aria-label",g.r+" "+(lit?"uit":"aan")+"zetten");
+  bu.onclick=function(e){e.stopPropagation();setMany(g.a,"onoff",!lit)};b.appendChild(bu);b.appendChild(h("span","chev","›"));
+  var av=avgDim(g.a);b.appendChild(h("b",null,g.r));b.appendChild(h("small",null,lit?lit+" van "+g.a.length+" aan"+(av!=null?" · "+fmt(av*100)+"%":""):"uit"));
+  b.onclick=function(){openSheet(g.f+"|"+g.r)};R.appendChild(b)});
+
+ renderClim(th);
+
+ /* household */
+ var Hh=$("house");Hh.textContent="";
+ function line(ic,t,s,right){var r=h("div","row");r.appendChild(h("div","ico",ic));var n=h("div","n");n.appendChild(h("b",null,t));if(s)n.appendChild(h("small",null,s));r.appendChild(n);if(right)r.appendChild(right);return r}
+ if(tr.length){var r=line("🗑",tr[0].n+" "+dayTxt(tr[0].d),tr.slice(1).map(function(x){return x.n+" "+dayTxt(x.d)}).join(" · "));if(tr[0].d===0)r.querySelector("b").style.color="var(--am)";Hh.appendChild(r)}
+ var dw=first(function(d){return S(d,"bshc_string.remaining_time")!=null});
+ if(dw)Hh.appendChild(line("🍽",nm(dw),!S(dw,"onoff")?"Uit":"Aan · nog "+String(S(dw,"bshc_string.remaining_time")).replace(/^(\d+):(\d+)$/,function(_,a,b){a=+a;return (a>=60?Math.floor(a/60)+" u ":"")+(a%60)+" min"})+" · "+S(dw,"bshc_string.progress")));
+ devs.filter(function(d){return d.type==="washer"}).forEach(function(d){var w=S(d,"measure_power")||0;Hh.appendChild(line("🫧",nm(d),w>5?"Draait · "+fmt(w)+" W":"Klaar / standby"))});
+ if(post){var st=S(post,"postnl_package_status"),dl=S(post,"postnl_delivery_date");Hh.appendChild(line("📦","PostNL",(pk?pk+" pakket"+(pk>1?"ten":"")+" verwacht":"Geen pakketten")+(dl&&dl!=="—"?" · "+dl:"")+(st&&st!=="—"?" · "+st:"")+(S(post,"postnl_mail_expected")?" · post vandaag":"")))}
+
+ /* security */
+ var Sc=$("sec");Sc.textContent="";
+ if(cam)Sc.appendChild(line("📹",nm(cam),S(cam,"NTFY_MOTION_DETECTION")?"Beweging gedetecteerd":S(cam,"NTFY_PET_DETECTED")?"Huisdier gezien":"Geen beweging"));
+ devs.filter(function(d){return d.type==="sensor"&&"alarm_contact" in d.state}).forEach(function(d){Sc.appendChild(line(d.state.alarm_contact?"🚪":"🔒",room(d)+" deur/raam",d.state.alarm_contact?"Open":"Dicht"))});
+ var ms=devs.filter(function(d){return d.state&&"alarm_motion" in d.state});
+ if(ms.length)Sc.appendChild(line("🚶","Beweging",ms.map(function(d){return room(d)+(d.state.alarm_motion?" ●":" ○")}).join("  ")));
+ low.forEach(function(d){var r=line("🔋",nm(d),"Batterij "+fmt(d.state.measure_battery)+"% · "+room(d));r.querySelector("small").style.color="var(--bad)";Sc.appendChild(r)});
+
+ /* lights tab */
+ var LT=$("lights");LT.textContent="";
+ groups().forEach(function(g){var lit=g.a.some(function(d){return d.state.onoff}),hd=h("div","h2");hd.style.display="flex";hd.style.justifyContent="space-between";hd.style.alignItems="center";
+  hd.appendChild(h("span",null,g.r+" · "+(g.f==="Begane grond"?"beneden":"boven")));var all=h("button","chip",lit?"Uit":"Aan");all.style.cssText="min-height:32px;padding:4px 12px;font-size:12px;text-transform:none";
+  all.onclick=function(){setMany(g.a,"onoff",!lit)};hd.appendChild(all);LT.appendChild(hd);
+  var c=h("div","card");lampRows(g.a,c);LT.appendChild(c)});
+ var socks=devs.filter(function(d){return d.type==="socket"});
+ if(socks.length){LT.appendChild(h("div","h2","Stekkers"));var c=h("div","card");socks.forEach(function(d){
+  var r=line("🔌",nm(d),room(d)+(d.state.onoff&&S(d,"measure_power")!=null?" · "+fmt(d.state.measure_power,1)+" W":""),sw(d.state.onoff,function(){set(d.id,"onoff",!d.state.onoff)},nm(d)));c.appendChild(r)});LT.appendChild(c)}
+
+ /* energy */
+ var E=$("ehero");E.textContent="";
+ if(p1){var w=S(p1,"measure_power"),big=h("div","big",fmt(w));big.appendChild(h("span",null,"W"));big.style.color=w>2000?"var(--bad)":w>800?"var(--am)":"var(--ink)";
+  E.appendChild(h("div","mut","Verbruik nu"));E.appendChild(big);
+  var pts=hist.length>1?hist:[w,w],mx=Math.max.apply(null,pts.concat([300])),mn=0,ln=pts.map(function(v,i){return (i*300/(pts.length-1)).toFixed(1)+","+(64-(v-mn)/(mx-mn)*58).toFixed(1)}).join(" "),
+   g=sv("svg",{viewBox:"0 0 300 70","class":"spark",preserveAspectRatio:"none"});
+  g.appendChild(sv("polygon",{points:"0,70 "+ln+" 300,70",fill:"#2f8cff2a"}));g.appendChild(sv("polyline",{points:ln,fill:"none",stroke:"#2f8cff","stroke-width":2,"vector-effect":"non-scaling-stroke"}));E.appendChild(g);
+  E.appendChild(h("div","mut",hist.length>1?"Live sinds openen · "+hist.length+" metingen":"Grafiek vult zich terwijl de pagina open staat"))}
+ else E.appendChild(h("div","mut","Geen P1-meter gevonden"));
+ var T=$("etrio");T.textContent="";
+ function tri(v,l){var d=h("div");d.appendChild(h("b",null,v));d.appendChild(h("span",null,l));T.appendChild(d)}
+ tri(p1?fmt(S(p1,"meter_power.daily"),2):"–","kWh vandaag");tri(p1?fmt(S(p1,"measure_voltage.l1"))+" V":"–","netspanning");tri(p1?fmt(S(p1,"net_load_phase1_pct"))+"%":"–","fasebelasting");
+ var U=$("eusers");U.textContent="";
+ var users=devs.filter(function(d){return d.type!=="sensor"&&S(d,"measure_power")!=null}).map(function(d){return {n:nm(d),r:room(d),w:d.state.measure_power||0}});
+ var known=users.reduce(function(a,b){return a+b.w},0);if(p1&&S(p1,"measure_power")!=null)users.push({n:"Overig (niet gemeten)",r:"rest van het huis",w:Math.max(0,S(p1,"measure_power")-known)});
+ users.sort(function(a,b){return b.w-a.w});var top=Math.max(1,users[0]?users[0].w:1);
+ users.forEach(function(u){var r=h("div","row"),n=h("div","n");n.appendChild(h("b",null,u.n));var br=h("div","bar"),i=h("i");i.style.width=(u.w/top*100).toFixed(0)+"%";br.appendChild(i);n.appendChild(br);
+  r.appendChild(n);var v=h("b",null,fmt(u.w,u.w<10?1:0)+" W");v.style.cssText="font-weight:600;min-width:64px;text-align:right";if(!u.w)v.style.color="var(--mute)";r.appendChild(v);U.appendChild(r)});
+
+ /* media */
+ var N=$("nowtv");N.textContent="";
+ var stb=first(function(d){return d.type==="settopbox"}),tv=first(function(d){return d.type==="tv"});
+ var np=h("div","np"),art=h("div","art","📺"),au=stb&&S(stb,"artwork_url_cloud");
+ if(stb&&stb.state.onoff&&au&&/^https:\/\//.test(au)){var im=new Image();im.onload=function(){art.textContent="";art.style.backgroundImage="url(\""+au.replace(/["\\\n]/g,"")+"\")"};im.src=au}
+ np.appendChild(art);var nn=h("div","n");nn.style.flex="1";nn.style.minWidth="0";
+ nn.appendChild(h("div","mut",stb&&stb.state.onoff?"Nu op tv · "+(S(stb,"now_playing_app")||"Apple TV"):"Tv"));
+ var tt=h("b",null,stb&&stb.state.onoff?(S(stb,"speaker_track")||"Apple TV staat aan"):"Apple TV staat uit");tt.style.cssText="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";nn.appendChild(tt);np.appendChild(nn);
+ if(tv)np.appendChild(sw(tv.state.onoff,function(){set(tv.id,"onoff",!tv.state.onoff)},nm(tv)));N.appendChild(np);
+ if(tv&&tv.state.onoff&&S(tv,"volume_set")!=null){var vr=h("div","row");vr.appendChild(h("span","mut","🔊"));vr.appendChild(slider(tv.state.volume_set,function(v){set(tv.id,"volume_set",v)},"Volume "+nm(tv),"#22d3ee"));
+  vr.appendChild(h("small",null,"Frame"));N.appendChild(vr)}
+ var SO=$("sonos");SO.textContent="";
+ devs.filter(function(d){return d.type==="speaker"&&S(d,"volume_set")!=null}).sort(function(a,b){return (b.state.speaker_playing?1:0)-(a.state.speaker_playing?1:0)}).forEach(function(d){
+  var r=h("div","row");r.style.flexWrap="wrap";var pb=h("button","play"+(d.state.speaker_playing?" on":""),d.state.speaker_playing?"❚❚":"▶");
+  pb.setAttribute("aria-label",(d.state.speaker_playing?"Pauze ":"Afspelen ")+nm(d));pb.onclick=function(){set(d.id,"speaker_playing",!d.state.speaker_playing)};r.appendChild(pb);
+  var n=h("div","n");n.appendChild(h("b",null,nm(d)));n.appendChild(h("small",null,(d.state.speaker_playing?"Speelt · ":"")+([S(d,"speaker_track"),S(d,"speaker_artist")].filter(Boolean).join(" — ")||"—")));r.appendChild(n);
+  r.appendChild(h("small",null,fmt(d.state.volume_set*100)+"%"));
+  var sr=h("div");sr.style.cssText="flex-basis:100%;padding-left:56px";sr.appendChild(slider(d.state.volume_set,function(v){set(d.id,"volume_set",v)},"Volume "+nm(d),"#22d3ee"));r.appendChild(sr);SO.appendChild(r)});
+
+ if(openRoom)fillSheet();
+}
+
+function setDim(d,v){if(!d.state.onoff)set(d.id,"onoff",true);if(d.state.dim!=null)set(d.id,"dim",Math.max(.01,v))}
+function avgDim(list){var a=list.filter(function(d){return d.state.onoff&&d.state.dim!=null});if(!a.length)return null;return a.reduce(function(x,d){return x+d.state.dim},0)/a.length}
+function lampRows(list,c){list.forEach(function(d){var r=h("div","row"),on=d.state.onoff;r.appendChild(h("div","ico",on?"💡":"○"));
+ var n=h("div","n");n.appendChild(h("b",null,nm(d)));n.appendChild(h("small",null,on?(d.state.dim!=null?fmt(d.state.dim*100)+"%":"Aan"):"Uit"));r.appendChild(n);
+ r.appendChild(sw(on,function(){set(d.id,"onoff",!on)},nm(d)));c.appendChild(r);
+ if(d.state.dim!=null){var dr=h("div","dimrow"+(on?"":" off"));dr.appendChild(slider(d.state.dim,function(v){setDim(d,v)},"Helderheid "+nm(d),on?null:"#5b6a88"));c.appendChild(dr)}})}
+
+/* climate bar */
+var wx={t:null,min:null,max:null,trend:0,hum:null},pendT=null,tTimer=null,PRE=[16,18,19.5,20.5,21];
+function renderClim(th){
+ $("wT").textContent=wx.t==null?"–":fmt(wx.t,1)+"°";
+ if(wx.t!=null){var a=wx.trend>0.3?"↑":wx.trend<-0.3?"↓":"";if(a){var sm=document.createElement("small");sm.textContent=a;$("wT").appendChild(sm)}}
+ $("wM").textContent=wx.t==null?"weer laden…":[wx.hum!=null?fmt(wx.hum)+"% vocht":null,wx.min!=null?fmt(wx.min,0)+"°/"+fmt(wx.max,0)+"° vandaag":null].filter(Boolean).join(" · ");
+ var P=$("presets");P.textContent="";
+ if(!th){$("tT").textContent="–";$("tS").textContent="Geen thermostaat";return}
+ var cur=S(th,"measure_temperature"),tg=pendT!=null?pendT:S(th,"target_temperature"),burn=S(th,"is_burning");
+ $("tL").textContent="Binnen "+fmt(cur,1)+"° · doel";
+ $("tT").textContent=fmt(tg,1)+"°";
+ var st=$("tS");st.className="state"+(burn?" burn":"");
+ st.textContent=burn?"🔥 Ketel brandt, verwarmt naar "+fmt(tg,1)+"°":(tg>cur+0.2?"Ketel uit · nog "+fmt(tg-cur,1)+"° onder doel":"Op temperatuur · ketel uit");
+ $("tMin").onclick=function(){bump(th,-0.5)};$("tPlus").onclick=function(){bump(th,0.5)};
+ PRE.forEach(function(v){var b=document.createElement("button");b.textContent=fmt(v,1)+"°";if(Math.abs(v-tg)<0.01)b.className="on";
+  b.setAttribute("aria-label","Thermostaat op "+fmt(v,1)+" graden");b.onclick=function(){pendT=null;clearTimeout(tTimer);set(th.id,"target_temperature",v)};P.appendChild(b)})}
+function bump(th,d){var base=pendT!=null?pendT:S(th,"target_temperature");pendT=Math.max(5,Math.min(30,Math.round((base+d)*2)/2));renderClim(th);
+ clearTimeout(tTimer);tTimer=setTimeout(function(){var v=pendT;pendT=null;set(th.id,"target_temperature",v)},700)}
+function entries(res){if(!res)return[];var p=res.payload||res.structuredContent;if(p&&p.entries)return p.entries;
+ var t=(res.content||[]).map(function(b){return b.text||""}).join(""),i=t.indexOf("{");if(i<0)return[];try{return JSON.parse(t.slice(i)).entries||[]}catch(e){return[]}}
+function thermo(){return first(function(d){return d.type==="thermostat"})}
+
+/* sheet */
+function openSheet(k){openRoom=k;fillSheet();$("scrim").classList.add("on");$("sheet").classList.add("on")}
+function closeSheet(){openRoom=null;$("scrim").classList.remove("on");$("sheet").classList.remove("on")}
+$("scrim").onclick=closeSheet;
+(function(){var sh=$("sheet"),y0=null;sh.addEventListener("touchstart",function(e){if(sh.scrollTop<=0)y0=e.touches[0].clientY},{passive:true});
+ sh.addEventListener("touchend",function(e){if(y0!=null&&e.changedTouches[0].clientY-y0>70&&!dragging)closeSheet();y0=null},{passive:true})})();
+function fillSheet(){var g=groups().filter(function(x){return x.f+"|"+x.r===openRoom})[0];if(!g){closeSheet();return}
+ $("shT").textContent=g.r;var lit=g.a.some(function(d){return d.state.onoff});$("shAll").textContent=lit?"Alles uit":"Alles aan";$("shAll").onclick=function(){setMany(g.a,"onoff",!lit)};
+ var B=$("shB");B.textContent="";
+ var dl=g.a.filter(function(d){return d.state.dim!=null});
+ if(dl.length>1){var av=avgDim(g.a),rd=h("div","rdim");rd.appendChild(h("span",null,"Hele kamer "+(av!=null?fmt(av*100)+"%":"")));
+  rd.appendChild(slider(av!=null?av:.6,function(v){g.a.forEach(function(d){setDim(d,v)})},"Helderheid hele "+g.r));B.appendChild(rd)}
+ lampRows(g.a,B);
+ devs.filter(function(d){return d.type==="socket"&&floor(d)+"|"+room(d)===openRoom}).forEach(function(d){var r=h("div","row");r.appendChild(h("div","ico","🔌"));var n=h("div","n");n.appendChild(h("b",null,nm(d)));
+  n.appendChild(h("small",null,d.state.onoff?"Aan":"Uit"));r.appendChild(n);r.appendChild(sw(d.state.onoff,function(){set(d.id,"onoff",!d.state.onoff)},nm(d)));B.appendChild(r)})}
+
+/* Homey Web API */
+var KEY="thuis-homey",CFG={};try{CFG=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){CFG={}}
+function base(c){return ((c||CFG).url||"").trim().replace(/\/+$/,"").replace(/\/api$/,"")}
+function api(path,opt,c){opt=opt||{};c=c||CFG;var hd={"Authorization":"Bearer "+(c.key||"").trim()};if(opt.body)hd["Content-Type"]="application/json";
+ return fetch(base(c)+"/api/"+path,{method:opt.method||"GET",headers:hd,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"})
+  .then(function(r){if(!r.ok)throw new Error(r.status===401||r.status===403?"de API-sleutel wordt geweigerd ("+r.status+")":"Homey antwoordt met fout "+r.status);
+   return r.status===204?null:r.text().then(function(t){return t?JSON.parse(t):null})},
+   function(){throw new Error("Homey is niet bereikbaar op dit adres")})}
+var zones={};
+function zpath(id){var out=[],z=zones[id],n=0;while(z&&n++<12){out.unshift(z.name);z=z.parent?zones[z.parent]:null}return out.join(" > ")}
+function toDevs(obj){return Object.keys(obj||{}).map(function(k){var d=obj[k],st={},co=d.capabilitiesObj||{};
+ Object.keys(co).forEach(function(c){st[c]=co[c]?co[c].value:null});return {id:d.id||k,name:d.name||"",type:d.class||"other",zone:zpath(d.zone),state:st}})}
+var busy=false;
+function load(){if(!CFG.url||!CFG.key){showSetup();return Promise.resolve()}
+ if(busy)return Promise.resolve();busy=true;
+ return Promise.all([api("manager/devices/device/"),Object.keys(zones).length?null:api("manager/zones/zone/")]).then(function(r){
+  if(r[1])zones=r[1];devs=toDevs(r[0]);loaded=true;$("msg").style.display="none";lastAt=Date.now();tick();
+  var p=devs.filter(function(d){return d.type==="sensor"&&"meter_power.daily" in d.state})[0];
+  if(p&&p.state.measure_power!=null){hist.push(p.state.measure_power);if(hist.length>80)hist.shift()}
+  render()}).catch(function(e){err("Kan je Homey niet bijwerken: "+e.message+". Tik op ⚙︎ om adres en sleutel te controleren.")}).then(function(){busy=false})}
+function vals(r){if(!r)return[];var v=r.values||r.entries||(Array.isArray(r)?r:[]);return v.filter(function(x){return x&&x.v!=null})}
+function weather(){if(!CFG.url||!CFG.key)return;
+ api("manager/insights/log/"+encodeURIComponent("homey:manager:weather")+"/temperature/entry?resolution=last24Hours").then(function(r){
+  var e=vals(r).sort(function(a,b){return new Date(a.t)-new Date(b.t)});if(!e.length)return;
+  var last=e[e.length-1],mid=new Date();mid.setHours(0,0,0,0);var td=e.filter(function(x){return new Date(x.t)>=mid});if(!td.length)td=[last];
+  var cut=new Date(last.t).getTime()-3600000,hr=e.filter(function(x){return new Date(x.t).getTime()<=cut});
+  wx.t=last.v;wx.min=Math.min.apply(null,td.map(function(x){return x.v}));wx.max=Math.max.apply(null,td.map(function(x){return x.v}));
+  wx.trend=hr.length?last.v-hr[hr.length-1].v:0;renderClim(thermo())}).catch(function(){$("wM").textContent="weer niet beschikbaar"});
+ api("manager/insights/log/"+encodeURIComponent("homey:manager:weather")+"/humidity/entry?resolution=lastHour").then(function(r){
+  var e=vals(r);if(e.length){wx.hum=e[e.length-1].v;renderClim(thermo())}}).catch(function(){})}
+
+/* setup screen */
+function showSetup(msg){$("cUrl").value=CFG.url||"";$("cKey").value=CFG.key||"";$("cMsg").textContent=msg||"";$("cMsg").style.color="";
+ $("cCancel").style.display=CFG.url&&CFG.key?"":"none";$("setup").classList.add("on")}
+$("gear").onclick=function(){showSetup()};
+$("cCancel").onclick=function(){$("setup").classList.remove("on")};
+$("cForm").onsubmit=function(e){e.preventDefault();var c={url:$("cUrl").value.trim(),key:$("cKey").value.trim()};
+ if(!/^https?:\/\//i.test(c.url)){$("cMsg").textContent="Het adres moet beginnen met https://";return}
+ if(!c.key){$("cMsg").textContent="Vul je API-sleutel in";return}
+ if(location.protocol==="https:"&&/^http:/i.test(c.url)){$("cMsg").textContent="Deze pagina draait op https, dus een http-adres (lokaal IP) wordt door de browser geblokkeerd. Gebruik het https-adres van je Homey.";$("cMsg").style.color="var(--am)";return}
+ $("cMsg").style.color="";$("cMsg").textContent="Verbinden…";$("cSave").disabled=true;
+ api("manager/zones/zone/",null,c).then(function(z){zones=z||{};CFG=c;try{localStorage.setItem(KEY,JSON.stringify(c))}catch(x){}
+  $("setup").classList.remove("on");$("cSave").disabled=false;start()},
+  function(x){$("cSave").disabled=false;$("cMsg").style.color="var(--bad)";$("cMsg").textContent="Lukt niet: "+x.message+"."})};
+
+/* polling */
+var pollT=null,wxT=null;
+function start(){clearInterval(pollT);clearInterval(wxT);$("msg").textContent="Verbinden met je Homey…";load();weather();
+ pollT=setInterval(function(){if(!document.hidden)load()},10000);wxT=setInterval(function(){if(!document.hidden)weather()},300000)}
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&CFG.url&&CFG.key){load();weather()}});
+if(CFG.url&&CFG.key)start();else{$("msg").textContent="Nog niet gekoppeld. Vul je Homey-adres en API-sleutel in.";showSetup()}
+})();
+</script>
+</body>
+</html>
